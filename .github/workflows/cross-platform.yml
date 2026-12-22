@@ -1,0 +1,39 @@
+name: Windows and Linux builds
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - cross_browser.py
+      - cross_build.py
+      - cross_requirements.txt
+      - StartLogo.png
+      - .github/workflows/cross-platform.yml
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            artifact: SPYDER-X-Windows-x64
+          - os: ubuntu-24.04
+            artifact: SPYDER-X-Linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: python -m pip install -r cross_requirements.txt
+      - name: Check Python syntax
+        run: python -m py_compile cross_browser.py cross_build.py
+      - name: Build native package
+        run: python cross_build.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: packages/*
+          if-no-files-found: error
